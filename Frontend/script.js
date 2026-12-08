@@ -1,6 +1,6 @@
 // ========================================
 // CẤU HÌNH MQTT OVER WEBSOCKET (SSL)
-// Chạy trực tiếp trên GitHub Pages (HTTPS)
+// Chạy độc lập trên GitHub Pages: https://nguyenhoangan28.github.io/smart-home-nhom6/
 // ========================================
 
 const MQTT_BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
@@ -26,7 +26,6 @@ let nextRecordId = historyRecords.length > 0 ? historyRecords[0].id + 1 : 1;
 // ========================================
 
 function updateConnectionStatus(state) {
-    // state: "online" | "connecting" | "offline"
     const dotClass =
         state === "online"
             ? "status-dot online"
@@ -92,18 +91,9 @@ function connectMQTT() {
         });
     });
 
-    mqttClient.on("reconnect", () => {
-        updateConnectionStatus("connecting");
-    });
-
-    mqttClient.on("offline", () => {
-        updateConnectionStatus("offline");
-    });
-
-    mqttClient.on("close", () => {
-        updateConnectionStatus("offline");
-    });
-
+    mqttClient.on("reconnect", () => updateConnectionStatus("connecting"));
+    mqttClient.on("offline", () => updateConnectionStatus("offline"));
+    mqttClient.on("close", () => updateConnectionStatus("offline"));
     mqttClient.on("error", (err) => {
         console.error("MQTT ERROR:", err);
         updateConnectionStatus("offline");
@@ -127,10 +117,7 @@ function connectMQTT() {
 function handleTelemetryMessage(payload) {
     try {
         const data = JSON.parse(payload);
-
-        if (data.uart !== true) {
-            return;
-        }
+        if (data.uart !== true) return;
 
         const temperature = Number(data.temperature);
         const humidity = Number(data.humidity);
@@ -147,14 +134,12 @@ function handleTelemetryMessage(payload) {
         }
 
         const ledIsOn = parseLedValue(data.led);
-        const nowIso = new Date().toISOString();
-
         const record = {
             id: nextRecordId++,
             temperature,
             humidity,
             led: ledIsOn,
-            received_at: nowIso
+            received_at: new Date().toISOString()
         };
 
         renderLatestSensor(record);
